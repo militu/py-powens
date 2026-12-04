@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import httpx
 import respx
 
@@ -118,3 +120,37 @@ async def test_investments_list_by_account(client: PowensClient, base_url: str) 
     collected = [i async for i in client.investments.list(account_id=12)]
     assert route.called
     assert [i.id for i in collected] == [1, 2]
+
+
+@respx.mock
+async def test_investments_list_hides_deleted_by_default(
+    client: PowensClient, base_url: str
+) -> None:
+    route = respx.get(f"{base_url}/users/me/accounts/12/investments").mock(
+        return_value=httpx.Response(200, json={"investments": [_inv(1, "AAPL")]})
+    )
+    _ = [i async for i in client.investments.list(account_id=12)]
+    assert "all" not in route.calls.last.request.url.params
+
+
+@respx.mock
+async def test_investments_list_include_all_returns_deleted(
+    client: PowensClient, base_url: str
+) -> None:
+    deleted = {**_inv(2, "XX-liquidity"), "deleted": "2026-10-16 02:02:15"}
+    route = respx.get(f"{base_url}/users/me/accounts/12/investments").mock(
+        return_value=httpx.Response(200, json={"investments": [_inv(1, "AAPL"), deleted]})
+    )
+    collected = [i async for i in client.investments.list(account_id=12, include_all=True)]
+    assert "all" in route.calls.last.request.url.params
+    assert collected[0].deleted is None
+    assert collected[1].deleted == datetime(2026, 10, 16, 2, 2, 15)
+
+
+@respx.mock
+async def test_investments_list_all_include_all(client: PowensClient, base_url: str) -> None:
+    route = respx.get(f"{base_url}/users/me/investments").mock(
+        return_value=httpx.Response(200, json={"investments": [_inv(1, "AAPL")]})
+    )
+    await client.investments.list_all(include_all=True)
+    assert "all" in route.calls.last.request.url.params

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-05
+
+### Added
+- `investments.list()` and `investments.list_all()` accept `include_all=True`
+  (`?all`), like accounts and transactions, to return the investments
+  Powens has soft-deleted.
+
+### Fixed
+- `Investment.deleted` is typed as a datetime: live payloads serve
+  `2026-10-16 02:02:15`, which the former `date` type rejected.
+
 ## [0.1.1] - 2026-04-22
 
 ### Fixed
