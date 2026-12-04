@@ -27,12 +27,17 @@ class InvestmentsResource(Resource):
         connection_id: int | None = None,
         label: str | None = None,
         code: str | None = None,
+        include_all: bool = False,
         limit: int | None = None,
     ) -> AsyncOffsetPageIterator[Investment]:
         """Iterate over investments (lazy, offset-paged).
 
         The documented route aliases let you filter by account or
         connection without touching query parameters.
+
+        Powens soft-deletes investments: the default listing hides them.
+        ``include_all=True`` (i.e. ``?all``) also returns the deleted
+        lines, with ``deleted`` set, so callers can retire them.
         """
         if account_id is not None:
             path = f"/users/{user_id}/accounts/{account_id}/investments"
@@ -45,6 +50,8 @@ class InvestmentsResource(Resource):
             params["label"] = label
         if code is not None:
             params["code"] = code
+        if include_all:
+            params["all"] = ""
         return AsyncOffsetPageIterator[Investment](
             http=self._http,
             path=path,
@@ -62,11 +69,13 @@ class InvestmentsResource(Resource):
         connection_id: int | None = None,
         label: str | None = None,
         code: str | None = None,
+        include_all: bool = False,
     ) -> InvestmentsList:
         """Fetch investments with aggregated portfolio metrics.
 
         Returns the full envelope including ``valuation``, ``diff``,
         ``diff_percent``, ``prev_diff`` and ``calculated``.
+        ``include_all=True`` adds the soft-deleted investments (``?all``).
         """
         if account_id is not None:
             path = f"/users/{user_id}/accounts/{account_id}/investments"
@@ -79,6 +88,8 @@ class InvestmentsResource(Resource):
             params["label"] = label
         if code is not None:
             params["code"] = code
+        if include_all:
+            params["all"] = ""
         payload = await self._http.request_json("GET", path, params=params)
         return self._parse(InvestmentsList, payload)
 

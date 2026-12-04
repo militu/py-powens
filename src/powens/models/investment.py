@@ -63,7 +63,9 @@ class Investment(PowensModel):
     prev_vdate: _date | None = None
     portfolio_share: Decimal | None = None
     calculated: list[str] = Field(default_factory=list)
-    deleted: _date | None = None
+    # Documented as a date, served as a datetime (``2026-10-16 02:02:15``)
+    # on live payloads: a ``date`` field rejects it.
+    deleted: _datetime | None = None
     last_update: _datetime | None = None
     original_currency: Currency | None = None
     original_valuation: Decimal | None = None
